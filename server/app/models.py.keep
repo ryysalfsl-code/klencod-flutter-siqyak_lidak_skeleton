@@ -1,0 +1,68 @@
+from datetime import datetime
+from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, ForeignKey, UniqueConstraint
+from sqlalchemy.orm import relationship
+from .db import Base
+
+class User(Base):
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String(80), unique=True, nullable=False, index=True)
+    password_hash = Column(String(255), nullable=False)
+    role = Column(String(30), default="staff")
+    commission_rate = Column(Float, default=0.0)
+    is_active = Column(Boolean, default=True)
+
+class Zone(Base):
+    __tablename__ = "zones"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(120), unique=True, nullable=False)
+    price_per_liter = Column(Float, nullable=False, default=1.0)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class Customer(Base):
+    __tablename__ = "customers"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(150), nullable=False)
+    phone = Column(String(40), index=True)
+    zone_id = Column(Integer, ForeignKey("zones.id"), nullable=True)
+    balance = Column(Float, default=0.0)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    zone = relationship("Zone")
+
+class MeterReading(Base):
+    __tablename__ = "meter_readings"
+    id = Column(Integer, primary_key=True, index=True)
+    customer_id = Column(Integer, ForeignKey("customers.id"), nullable=False)
+    prev_reading = Column(Float, nullable=False)
+    curr_reading = Column(Float, nullable=False)
+    liters = Column(Float, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+class Invoice(Base):
+    __tablename__ = "invoices"
+    id = Column(Integer, primary_key=True, index=True)
+    customer_id = Column(Integer, ForeignKey("customers.id"), nullable=False)
+    liters = Column(Float, nullable=False)
+    amount = Column(Float, nullable=False)
+    paid_amount = Column(Float, default=0.0)
+    status = Column(String(30), default="unpaid")
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+class Payment(Base):
+    __tablename__ = "payments"
+    id = Column(Integer, primary_key=True, index=True)
+    invoice_id = Column(Integer, ForeignKey("invoices.id"), nullable=False)
+    customer_id = Column(Integer, ForeignKey("customers.id"), nullable=False)
+    employee_username = Column(String(80), nullable=True)
+    amount = Column(Float, nullable=False)
+    commission_amount = Column(Float, default=0.0)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+class SyncOperation(Base):
+    __tablename__ = "sync_operations"
+    id = Column(Integer, primary_key=True, index=True)
+    idempotency_key = Column(String(120), unique=True, nullable=False, index=True)
+    entity_type = Column(String(60), nullable=False)
+    status = Column(String(30), default="applied")
+    created_at = Column(DateTime, default=datetime.utcnow)
+    __table_args__ = (UniqueConstraint("idempotency_key", name="uq_sync_idempotency"),)

@@ -1,0 +1,31 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'app_config.dart';
+import 'session_store.dart';
+
+class ApiClient {
+  final AppConfig _config = AppConfig();
+  final SessionStore _session = SessionStore();
+
+  Future> _headers() async {
+    final token = await _session.getToken();
+    return {
+      'Content-Type': 'application/json',
+      if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+    };
+  }
+
+  Future<http.Response> get(String path) async {
+    final base = await _config.getBaseUrl();
+    return http.get(Uri.parse('$base$path'), headers: await _headers());
+  }
+
+  Future<http.Response> post(String path, Map<String, dynamic> body) async {
+    final base = await _config.getBaseUrl();
+    return http.post(
+      Uri.parse('$base$path'),
+      headers: await _headers(),
+      body: jsonEncode(body),
+    );
+  }
+}

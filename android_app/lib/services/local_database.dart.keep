@@ -1,0 +1,43 @@
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+class LocalDatabase {
+  static Database? _db;
+
+  Future<Database> get database async {
+    if (_db != null) return _db!;
+    final dbPath = await getDatabasesPath();
+    _db = await openDatabase(
+      p.join(dbPath, 'siqyak_lidak.db'),
+      version: 1,
+      onCreate: (db, version) async {
+        await db.execute('''
+          CREATE TABLE sync_queue (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            idempotency_key TEXT UNIQUE NOT NULL,
+            entity_type TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            synced INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL
+          )
+        ''');
+      },
+    );
+    return _db!;
+  }
+
+  Future<void> enqueue(String key, String entityType, String payloadJson) async {
+    final db = await database;
+    await db.insert(
+      'sync_queue',
+      {
+        'idempotency_key': key,
+        'entity_type': entityType,
+        'payload_json': payloadJson,
+        'synced': 0,
+        'created_at': DateTime.now().toIso8601String(),
+      },
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+  }
+}

@@ -1,0 +1,29 @@
+import 'package:flutter/material.dart';
+import 'screens/login_screen.dart';
+import 'screens/app_shell.dart';
+import 'services/session_store.dart';
+
+class SiqyakApp extends StatelessWidget {
+  const SiqyakApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'سقياك لدارك',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(colorSchemeSeed: Colors.blue, useMaterial3: true),
+      home: FutureBuilder<String?>(
+        future: SessionStore().getToken(),
+        builder: (context, snap) {
+          if (!snap.hasData) {
+            return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          }
+          if (snap.data == null || snap.data!.isEmpty) {
+            return const LoginScreen();
+          }
+          return const AppShell();
+        },
+      ),
+    );
+  }
+}
